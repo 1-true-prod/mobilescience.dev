@@ -1,6 +1,5 @@
 (() => {
   const panel = document.querySelector('.art');
-  const control = panel.querySelector('.motion-control');
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const ns = 'http://www.w3.org/2000/svg';
   const drawing = document.createElementNS(ns, 'svg');
@@ -56,7 +55,6 @@
   let previous = null;
   let request = 0;
   let visible = false;
-  let paused = preference.matches;
   function tick(now) {
     if (previous !== null) elapsed += Math.min(now - previous, 64);
     previous = now;
@@ -66,27 +64,21 @@
   function update() {
     cancelAnimationFrame(request);
     previous = null;
-    control.classList.toggle('paused', paused);
-    control.setAttribute('aria-label', paused ? 'Resume animation' : 'Pause animation');
-    if (!paused && visible && !document.hidden) request = requestAnimationFrame(tick);
+    if (!preference.matches && visible && !document.hidden) request = requestAnimationFrame(tick);
   }
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     update();
   });
-  control.addEventListener('click', () => {
-    paused = !paused;
-    update();
-  });
   preference.addEventListener('change', () => {
-    paused = preference.matches;
-    if (paused) draw(elapsed = 0);
+    if (preference.matches) {
+      elapsed = 0;
+      draw(elapsed);
+    }
     update();
   });
   document.addEventListener('visibilitychange', update);
   draw(0);
   panel.querySelector('img').replaceWith(drawing);
-  control.hidden = false;
-  update();
   visibility.observe(panel);
 })();
